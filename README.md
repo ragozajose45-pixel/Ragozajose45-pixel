@@ -1,4 +1,176 @@
-# Hola, soy Miguel Angel Raygoza Vidales
+private lateinit var webView: WebView
+private var fileUploadCallback: ValueCallback<Array<Uri>>? = null
+
+// Selector nativo de archivos para cargar MP3 / WAV desde el teléfono en Deck A o B
+private val fileChooserLauncher = registerForActivityResult(
+    ActivityResultContracts.StartActivityForResult()
+) { result ->
+    val uris = WebChromeClient.FileChooserParams.parseResult(result.resultCode, result.data)
+    fileUploadCallback?.onReceiveValue(uris)
+    fileUploadCallback = null
+}
+
+@SuppressLint("SetJavaScriptEnabled")
+override fun onCreate(savedInstanceState: Bundle?) {
+    super.onCreate(savedInstanceState)
+
+    // Barra de estado oscura a juego con el tema de Master Mixer
+    window.statusBarColor = Color.parseColor("#0D110F")
+    window.navigationBarColor = Color.parseColor("#0D110F")
+
+    webView = WebView(this)
+    webView.setBackgroundColor(Color.parseColor("#0D110F"))
+    setContentView(webView)
+
+    webView.settings.apply {
+        javaScriptEnabled = true
+        domStorageEnabled = true
+        databaseEnabled = true
+        allowFileAccess = true
+        allowContentAccess = true
+        mediaPlaybackRequiresUserGesture = false // Permite que los pads y decks suenen sin bloqueo
+        mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
+        useWideViewPort = true
+        loadWithOverviewMode = true
+    }
+
+    webView.webViewClient = object : WebViewClient() {
+        override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
+            val url = request?.url?.toString() ?: return false
+            // Abre enlaces externos (YouTube / Spotify app) fuera del WebView si el usuario pulsa "Buscar en YouTube/Spotify"
+            if (url.startsWith("https://www.youtube.com") || url.startsWith("https://open.spotify.com")) {
+                try {
+                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                    return true
+                } catch (_: Exception) { }
+            }
+            return false
+        }
+    }
+
+    webView.webChromeClient = object : WebChromeClient() {
+        override fun onShowFileChooser(
+            webView: WebView?,
+            filePathCallback: ValueCallback<Array<Uri>>?,
+            fileChooserParams: FileChooserParams?
+        ): Boolean {
+            fileUploadCallback?.onReceiveValue(null)
+            fileUploadCallback = filePathCallback
+
+            val intent = Intent(Intent.ACTION_GET_CONTENT).apply {
+                addCategory(Intent.CATEGORY_OPENABLE)
+                type = "audio/*"
+            }
+            fileChooserLauncher.launch(Intent.createChooser(intent, "Selecciona un archivo de audio"))
+            return true
+        }
+    }
+
+    // Manejo del botón Atrás de Android dentro de la app
+    onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+        override fun handleOnBackPressed() {
+            if (webView.canGoBack()) {
+                webView.goBack()
+            } else {
+                finish()
+            }
+        }
+    })
+
+    // <-- PEGA AQUÍ TU ENLACE COMPLETO DE MUSE (o "file:///android_asset/index.html")
+    webView.loadUrl("https://muse.ai/s/master-mixer-xtxi6")
+}
+
+override fun onDestroy() {
+    webView.destroy()
+    super.onDestroy()
+}private lateinit var webView: WebView
+private var fileUploadCallback: ValueCallback<Array<Uri>>? = null
+
+// Selector nativo de archivos para cargar MP3 / WAV desde el teléfono en Deck A o B
+private val fileChooserLauncher = registerForActivityResult(
+    ActivityResultContracts.StartActivityForResult()
+) { result ->
+    val uris = WebChromeClient.FileChooserParams.parseResult(result.resultCode, result.data)
+    fileUploadCallback?.onReceiveValue(uris)
+    fileUploadCallback = null
+}
+
+@SuppressLint("SetJavaScriptEnabled")
+override fun onCreate(savedInstanceState: Bundle?) {
+    super.onCreate(savedInstanceState)
+
+    // Barra de estado oscura a juego con el tema de Master Mixer
+    window.statusBarColor = Color.parseColor("#0D110F")
+    window.navigationBarColor = Color.parseColor("#0D110F")
+
+    webView = WebView(this)
+    webView.setBackgroundColor(Color.parseColor("#0D110F"))
+    setContentView(webView)
+
+    webView.settings.apply {
+        javaScriptEnabled = true
+        domStorageEnabled = true
+        databaseEnabled = true
+        allowFileAccess = true
+        allowContentAccess = true
+        mediaPlaybackRequiresUserGesture = false // Permite que los pads y decks suenen sin bloqueo
+        mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
+        useWideViewPort = true
+        loadWithOverviewMode = true
+    }
+
+    webView.webViewClient = object : WebViewClient() {
+        override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
+            val url = request?.url?.toString() ?: return false
+            // Abre enlaces externos (YouTube / Spotify app) fuera del WebView si el usuario pulsa "Buscar en YouTube/Spotify"
+            if (url.startsWith("https://www.youtube.com") || url.startsWith("https://open.spotify.com")) {
+                try {
+                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                    return true
+                } catch (_: Exception) { }
+            }
+            return false
+        }
+    }
+
+    webView.webChromeClient = object : WebChromeClient() {
+        override fun onShowFileChooser(
+            webView: WebView?,
+            filePathCallback: ValueCallback<Array<Uri>>?,
+            fileChooserParams: FileChooserParams?
+        ): Boolean {
+            fileUploadCallback?.onReceiveValue(null)
+            fileUploadCallback = filePathCallback
+
+            val intent = Intent(Intent.ACTION_GET_CONTENT).apply {
+                addCategory(Intent.CATEGORY_OPENABLE)
+                type = "audio/*"
+            }
+            fileChooserLauncher.launch(Intent.createChooser(intent, "Selecciona un archivo de audio"))
+            return true
+        }
+    }
+
+    // Manejo del botón Atrás de Android dentro de la app
+    onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+        override fun handleOnBackPressed() {
+            if (webView.canGoBack()) {
+                webView.goBack()
+            } else {
+                finish()
+            }
+        }
+    })
+
+    // <-- PEGA AQUÍ TU ENLACE COMPLETO DE MUSE (o "file:///android_asset/index.html")
+    webView.loadUrl("https://muse.ai/s/master-mixer-xtxi6")
+}
+
+override fun onDestroy() {
+    webView.destroy()
+    super.onDestroy()
+}# Hola, soy Miguel Angel Raygoza Vidales
 
 Constructor independiente y fundador de **Raygoo Studio / Rays Studio**, en Querétaro, México.
 
